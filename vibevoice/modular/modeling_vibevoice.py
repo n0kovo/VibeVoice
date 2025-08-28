@@ -287,8 +287,8 @@ class VibeVoiceForConditionalGeneration(VibeVoicePreTrainedModel):
             with torch.no_grad():
                 if speech_type == "audio":
                     with torch.no_grad():
-                        frames = self.model.acoustic_tokenizer.encode(speech_tensors.unsqueeze(1))[0][0]
-                    audio_tokens = frames.sample(self.model.acoustic_tokenizer.std_dist_type)[0]
+                        encoder_output = self.model.acoustic_tokenizer.encode(speech_tensors.unsqueeze(1))
+                    audio_tokens = encoder_output.sample(self.model.acoustic_tokenizer.std_dist_type)[0]
 
                 elif speech_type == "vae":
                     # Use config to get vae_dim instead of non-existent self.args
@@ -347,7 +347,7 @@ class VibeVoiceForConditionalGeneration(VibeVoicePreTrainedModel):
         speech_masks: Optional[torch.BoolTensor] = None,
         speeches_loss_input: Optional[torch.FloatTensor] = None,
         speech_semantic_tensors: Optional[torch.FloatTensor] = None, 
-        acoustic_input_mask: Optional[torch.BoolTensor] = None,
+        speech_input_mask: Optional[torch.BoolTensor] = None,
         acoustic_loss_mask: Optional[torch.BoolTensor] = None,
         ddpm_batch_mul: int = 1,
         **kwargs: Optional[Dict[str, Union[torch.Tensor, str]]],
@@ -368,9 +368,9 @@ class VibeVoiceForConditionalGeneration(VibeVoicePreTrainedModel):
                 )
             if speech_tensors is not None:
                 if semantic_speech_all_connect_features is not None:
-                    x[acoustic_input_mask] = speech_all_connect_features[speech_masks] + semantic_speech_all_connect_features[speech_masks]
+                    x[speech_input_mask] = speech_all_connect_features[speech_masks] + semantic_speech_all_connect_features[speech_masks]
                 else:
-                    x[acoustic_input_mask] = speech_all_connect_features[speech_masks]
+                    x[speech_input_mask] = speech_all_connect_features[speech_masks]
                 speech_features = speech_all_features[speeches_loss_input.unsqueeze(-1) & speech_masks] # only part audio need diffuse
                 speech_connect_features = speech_all_connect_features[speeches_loss_input.unsqueeze(-1) & speech_masks]
         else:
@@ -380,7 +380,7 @@ class VibeVoiceForConditionalGeneration(VibeVoicePreTrainedModel):
                     speech_type=kwargs.get("speech_type", "audio"),
                 )
             if speech_tensors is not None:
-                x[acoustic_input_mask] = speech_connect_features
+                x[speech_input_mask] = speech_connect_features
 
         outputs = self.model(
             input_ids=None,
