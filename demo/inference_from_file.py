@@ -250,12 +250,21 @@ def main():
 
     # Load model
     attn_implementation = "flash_attention_2" if not args.use_sdpa else "sdpa"
-    model = VibeVoiceForConditionalGenerationInference.from_pretrained(
-        args.model_path,
-        torch_dtype=torch.bfloat16,
-        device_map='cuda',
-        attn_implementation=attn_implementation # flash_attention_2 is recommended
-    )
+    try:
+        model = VibeVoiceForConditionalGenerationInference.from_pretrained(
+            args.model_path,
+            torch_dtype=torch.bfloat16,
+            device_map='cuda',
+            attn_implementation='flash_attention_2' # flash_attention_2 is recommended
+        )
+    except:
+        print("Error loading model, try sdpa")
+        model = VibeVoiceForConditionalGenerationInference.from_pretrained(
+            args.model_path,
+            torch_dtype=torch.bfloat16,
+            device_map='cuda',
+            attn_implementation='sdpa' # flash_attention_2 is recommended
+        )
 
     model.eval()
     model.set_ddpm_inference_steps(num_steps=10)
